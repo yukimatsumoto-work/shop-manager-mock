@@ -412,6 +412,8 @@ dl.kv dd { margin: 0; }
 .ctl .bk.cand:hover { border-color: var(--color-warning); }
 .bk.free { background: var(--color-slate-50); border: 1px dashed var(--color-slate-400); color: var(--color-slate-700); }
 .ctl .seatname.me { background: var(--color-accent-light); }
+.ctl .seatname.two, .ctl .track.two { height: 104px; }
+.ctl .bk.lane2 { top: 54px; }
 .vtypes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-top: var(--space-8); }
 .vtypes span { border-radius: var(--radius-8); padding: var(--space-8) var(--space-4); background: var(--color-white); border: 1px solid var(--color-success); color: var(--color-accent-dark); font-size: var(--fs-12); font-weight: 700; text-align: center; }
 .vtypes span.full { border-color: var(--color-slate-200); background: var(--color-slate-100); color: var(--color-slate-700); font-weight: 400; }
@@ -1055,7 +1057,7 @@ fieldset.field legend, .flabel { font-size: var(--fs-14); font-weight: 700; colo
               <select class="select" aria-label="MS さんの席"><option>カウンター C4・C5</option><option>カウンター C6・C7</option><option>カウンター C2・C3</option></select>
               <div class="rbar"><span>あとから来る予約との重なりの少なさ</span><span class="tr"><i style="width:80%"></i></span></div>
               <p class="cnote up"><b class="cn-l">説明</b>このバー: 候補の理由を長さで示します（長さは例。出し方は確認中）。</p>
-              <p class="muted">23:00 から C6・C7 に予約があるため、端から空いている C4・C5 を候補にしました。</p>
+              <p class="muted">C6 に 21:00 から、C7 に 23:00 から予約があるため、端から空いている C4・C5 を候補にしました。</p>
               <button type="button" class="btn" data-apv>配席を承認</button>
               <p class="cnote up"><b class="cn-l">説明</b>このボタン: 配席と担当キャストさんは、それぞれ管理者が承認します。候補が合わなければ、プルダウンで選び直してから承認します。</p>
             </div>
@@ -2943,7 +2945,7 @@ fieldset.field legend, .flabel { font-size: var(--fs-14); font-weight: 700; colo
     ['カウンター C3', 5 / 3, 11 / 3, 'now', 'No.0190 H.M.', 1, 'なし', ''],
     ['カウンター C4', 2, 4, 'cand', 'No.0145 M.S.', 2, 'みなみ', ''],
     ['カウンター C5', 2, 4, 'cand', 'No.0145 M.S.', 2, 'みなみ', ''],
-    ['カウンター C6', 3.5, 5.5, 'rsv', 'No.0112 A.K.', 1, 'あおい', ''],
+    ['カウンター C6', 2, 4, 'rsv', 'No.0112 A.K.', 1, 'あおい', ''],
     ['カウンター C7', 4, 6, 'rsv', 'No.0131 T.W.', 1, 'なし', ''],
     ['カウンター C1', 5, 7, 'rsv', 'No.0154 Y.O.', 1, 'なし', ''],
     ['テーブル席', 1.25, 3.25, 'now', 'No.0123 K.T.', 3, 'あおい', ''],
@@ -3031,14 +3033,17 @@ fieldset.field legend, .flabel { font-size: var(--fs-14); font-weight: 700; colo
     var hours = ''; for (var h = 0; h < 8; h++) hours += '<span>' + hm(h) + '</span>';
     var html = '<div class="hd seathd">キャストさん</div><div class="hd hours">' + hours + '</div>';
     castRows().forEach(function (r) {
-      html += '<div class="seatname' + (r.name === me ? ' me' : '') + '"><strong>' + r.name + (r.name === me ? '（あなた）' : '') + '</strong><span>' + r.shift + '</span></div>';
       var cells = ''; for (var i = 0; i < 16; i++) cells += '<i></i>';
+      /* overlapping assignments of one cast go to a second lane so both stay readable */
+      var laneEnd = [], two = false;
+      r.asg.forEach(function (a) { a.lane = laneEnd[0] !== undefined && a.s < laneEnd[0] ? 1 : 0; if (a.lane) two = true; laneEnd[a.lane] = Math.max(laneEnd[a.lane] || 0, a.e); });
       var bars = r.asg.map(function (a) {
-        return '<span class="bk ' + a.kind + '" data-ctl-asg style="left:' + (a.s * 80 + 2) + 'px;width:' + ((a.e - a.s) * 80 - 4) + 'px"><b>' + hm(a.s) + ' ' + a.seat + '</b><span>' + a.guest + '・' + KIND[a.kind][0] + '</span></span>';
+        return '<span class="bk ' + a.kind + (a.lane ? ' lane2' : '') + '" data-ctl-asg style="left:' + (a.s * 80 + 2) + 'px;width:' + ((a.e - a.s) * 80 - 4) + 'px"><b>' + hm(a.s) + ' ' + a.seat + '</b><span>' + a.guest + '・' + KIND[a.kind][0] + '</span></span>';
       }).join('') + r.free.map(function (f) {
         return '<span class="bk free" data-ctl-free style="left:' + (f[0] * 80 + 2) + 'px;width:' + ((f[1] - f[0]) * 80 - 4) + 'px"><b>自由</b><span>状況に応じて</span></span>';
       }).join('');
-      html += '<div class="track">' + cells + bars + '<div class="nowline" style="left:' + (NOW * 80) + 'px"></div></div>';
+      html += '<div class="seatname' + (r.name === me ? ' me' : '') + (two ? ' two' : '') + '"><strong>' + r.name + (r.name === me ? '（あなた）' : '') + '</strong><span>' + r.shift + '</span>' + (two ? '<span>担当が重なる時間あり</span>' : '') + '</div>';
+      html += '<div class="track' + (two ? ' two' : '') + '">' + cells + bars + '<div class="nowline" style="left:' + (NOW * 80) + 'px"></div></div>';
     });
     document.getElementById(id).innerHTML = html;
   }
